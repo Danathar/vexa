@@ -1,0 +1,368 @@
+# quorum-images: multi-arch (linux/amd64 + linux/arm64) Vexa images for hivecommons Quorum.
+#
+# Why this exists: hive-oke runs only arm64 nodes. Upstream vexaai/vexa-bot is amd64-only, there
+# is no published CPU transcription image, and upstream control-plane images exist only for
+# upstream releases, not for our patched main. So we build every image the Helm chart uses:
+#
+#   catalog: .github/quorum/images.json (build context + Dockerfile per image, after upstream's
+#   release build plan). Published as ghcr.io/hivecommons/<repository>:
+#     set "bot":     vexa-meet-join-env (bot base), vexa-bot, vexa-transcription-cpu
+#                    (Dockerfile.cpu + .github/quorum/transcription-cpu.overlay.Dockerfile)
+#     set "control": vexa-gateway, vexa-admin-api, vexa-meeting-api, vexa-runtime, vexa-mcp,
+#                    vexa-agent-api, vexa-agent-worker, vexa-credential-broker, vexa-flows,
+#                    vexa-terminal, vexa-crm, vexa-signals
+#
+# Two sources (input `source`):
+#   release  upstream release tag + our patches (see .github/quorum/README.md): the tag is
+#            fetched from Vexa-ai/vexa, then the net diff of our commit against the upstream
+#            commit it last merged (merge-base with upstream/main, excluding .github/) is applied
+#            on top. Input `images`: "bot" (default, the original three) or "all".
+#            Tags: <tag>-quorum.N, <tag>-<short sha>, <tag>-patch-<patch hash>.
+#   main     a commit of THIS fork as committed (input `ref`: branch or SHA, default main),
+#            every image. Tags: main-<short sha>-quorum (immutable; what deployments pin, with
+#            its digest) and, when the commit is the tip of main, the moving main-quorum (for
+#            humans only; never deploy it).
+#
+# The bot Dockerfile is used UNCHANGED: its `FROM vexa/meet-join-env:dev` is satisfied with a
+# buildx named build context pointing at the per-arch meet-join-env digest built in the same job.
+#
+# Each image x arch is one job on a native runner (ubuntu-24.04 / ubuntu-24.04-arm) that pushes by
+# digest; the publish job stitches the per-arch digests into one manifest list per image, checks
+# both platforms are present, and writes the digests to the step summary and a `digests` artifact.
+#
+# Triggers: workflow_dispatch; push to main (source=main for the pushed commit; skipped when that
+# commit is already published); dispatch from quorum-upstream-sync.yml (source=release) when
+# upstream cuts a new release.
+name: quorum-images
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "release = upstream tag + our patches; main = a commit of this fork as committed"
+        type: choice
+        options: [release, main]
+        default: release
+      ref:
+        description: "release: upstream tag (e.g. v0.12.28) or 'latest'. main: branch or SHA of this fork (default main)"
+        required: true
+        default: latest
+      images:
+        description: "release only: 'bot' (bot, bot base, CPU transcription) or 'all' (plus control plane). main builds all."
+        type: choice
+        options: [bot, all]
+        default: bot
+      force:
+        description: "Rebuild even if this source is already published"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".github/**"
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: quorum-images-${{ inputs.source || 'main' }}-${{ inputs.ref || github.sha }}
+  cancel-in-progress: false
+
+env:
+  IMAGE_NS: ghcr.io/hivecommons
+  UPSTREAM_REPO: https://github.com/Vexa-ai/vexa.git
+  UPSTREAM_API: repos/Vexa-ai/vexa
+  # faster-whisper model baked into the CPU transcription image (small keeps pace on CPU).
+  TRANSCRIPTION_MODEL_SIZE: small
+  # Model baked into the GPU transcription image: the realtime tier's base.en (hotwords keep
+  # the bot's name; float16 on the A10 beats every CPU option by an order of magnitude).
+  TRANSCRIPTION_GPU_MODEL_SIZE: base.en
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      source: ${{ steps.plan.outputs.source }}
+      tag: ${{ steps.plan.outputs.tag }}
+      base: ${{ steps.plan.outputs.base }}
+      sha: ${{ steps.plan.outputs.sha }}
+      phash: ${{ steps.plan.outputs.phash }}
+      short: ${{ steps.plan.outputs.short }}
+      version: ${{ steps.plan.outputs.version }}
+      tags: ${{ steps.plan.outputs.tags }}
+      skip: ${{ steps.plan.outputs.skip }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      repositories: ${{ steps.plan.outputs.repositories }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: plan
+        env:
+          # A push to main builds the pushed commit from main.
+          SOURCE: ${{ inputs.source || 'main' }}
+          REF_INPUT: ${{ inputs.ref || github.sha }}
+          IMAGE_SET: ${{ inputs.images || 'bot' }}
+          FORCE: ${{ inputs.force || 'false' }}
+          CATALOG: .github/quorum/images.json
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/quorum/plan.sh
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.skip != 'true'
+    name: build ${{ matrix.entry.image.name }} ${{ matrix.entry.platform.arch }}
+    runs-on: ${{ matrix.entry.platform.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      # One entry per (image, arch), planned by plan.sh from images.json: an image may list
+      # "platforms" to build fewer arches (transcription-gpu is amd64-only; the CUDA base image
+      # has no arm64 build we need). GitHub requires strategy.matrix to be an object of
+      # variable -> array, so the planned combination list rides a single "entry" variable
+      # (an array of objects is a valid value for one matrix variable).
+      matrix:
+        entry: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      SOURCE: ${{ needs.plan.outputs.source }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      SHA: ${{ needs.plan.outputs.sha }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      SRC: ${{ github.workspace }}/src
+      DIGESTS: ${{ github.workspace }}/digests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Free runner disk (large image)
+        if: matrix.entry.image.free_disk == true
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h /
+      - name: Prepare source
+        run: |
+          set -euo pipefail
+          if [ "$SOURCE" = main ]; then
+            echo "building hivecommons/vexa $SHA as committed"
+            git worktree add --detach "$SRC" "$SHA"
+          else
+            bash .github/quorum/prepare-source.sh "$TAG" "${{ needs.plan.outputs.base }}" "$SRC"
+          fi
+          mkdir -p "$DIGESTS"
+      - name: Compose the CPU transcription Dockerfile
+        if: matrix.entry.image.kind == 'stt'
+        run: |
+          cat "$SRC/${{ matrix.entry.image.dockerfile }}" \
+              .github/quorum/transcription-cpu.overlay.Dockerfile \
+              > "$RUNNER_TEMP/transcription-cpu.Dockerfile"
+      - name: Compose the GPU transcription Dockerfile
+        if: matrix.entry.image.kind == 'stt-gpu'
+        run: |
+          cat "$SRC/${{ matrix.entry.image.dockerfile }}" \
+              .github/quorum/transcription-gpu.overlay.Dockerfile \
+              > "$RUNNER_TEMP/transcription-gpu.Dockerfile"
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # ---- kind: bot (vexa-meet-join-env, then vexa-bot FROM that digest) ----
+      - name: Build vexa-meet-join-env
+        id: env
+        if: matrix.entry.image.kind == 'bot'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ env.SRC }}/core/meetings/modules/join
+          file: ${{ env.SRC }}/core/meetings/modules/join/Dockerfile.env
+          platforms: ${{ matrix.entry.platform.platform }}
+          provenance: false
+          labels: |
+            org.opencontainers.image.source=https://github.com/hivecommons/vexa
+            org.opencontainers.image.revision=${{ env.SHA }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+          outputs: type=image,name=${{ env.IMAGE_NS }}/vexa-meet-join-env,push-by-digest=true,name-canonical=true,push=true
+      - name: Build vexa-bot
+        id: bot
+        if: matrix.entry.image.kind == 'bot'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ env.SRC }}
+          file: ${{ env.SRC }}/core/meetings/services/bot/Dockerfile
+          platforms: ${{ matrix.entry.platform.platform }}
+          provenance: false
+          # Satisfies the Dockerfile's `FROM vexa/meet-join-env:dev` with the digest built above.
+          build-contexts: |
+            vexa/meet-join-env:dev=docker-image://${{ env.IMAGE_NS }}/vexa-meet-join-env@${{ steps.env.outputs.digest }}
+          build-args: |
+            VEXA_IMAGE_VERSION=${{ env.VERSION }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/hivecommons/vexa
+            org.opencontainers.image.revision=${{ env.SHA }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+          outputs: type=image,name=${{ env.IMAGE_NS }}/vexa-bot,push-by-digest=true,name-canonical=true,push=true
+
+      # ---- kind: stt (CPU transcription, model baked in) ----
+      - name: Build vexa-transcription-cpu
+        id: stt
+        if: matrix.entry.image.kind == 'stt'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ env.SRC }}
+          file: ${{ runner.temp }}/transcription-cpu.Dockerfile
+          platforms: ${{ matrix.entry.platform.platform }}
+          provenance: false
+          build-args: |
+            MODEL_SIZE=${{ env.TRANSCRIPTION_MODEL_SIZE }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/hivecommons/vexa
+            org.opencontainers.image.revision=${{ env.SHA }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+          outputs: type=image,name=${{ env.IMAGE_NS }}/vexa-transcription-cpu,push-by-digest=true,name-canonical=true,push=true
+
+      # ---- kind: stt-gpu (CUDA transcription, model baked in; amd64 only) ----
+      - name: Build vexa-transcription-gpu
+        id: stt-gpu
+        if: matrix.entry.image.kind == 'stt-gpu'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ env.SRC }}
+          file: ${{ runner.temp }}/transcription-gpu.Dockerfile
+          platforms: ${{ matrix.entry.platform.platform }}
+          provenance: false
+          build-args: |
+            MODEL_SIZE=${{ env.TRANSCRIPTION_GPU_MODEL_SIZE }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/hivecommons/vexa
+            org.opencontainers.image.revision=${{ env.SHA }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+          outputs: type=image,name=${{ env.IMAGE_NS }}/vexa-transcription-gpu,push-by-digest=true,name-canonical=true,push=true
+
+      # ---- kind: plain (one Dockerfile; the control-plane images) ----
+      - name: Build ${{ matrix.entry.image.repository }}
+        id: plain
+        if: matrix.entry.image.kind == 'plain'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ env.SRC }}/${{ matrix.entry.image.context }}
+          file: ${{ env.SRC }}/${{ matrix.entry.image.dockerfile }}
+          platforms: ${{ matrix.entry.platform.platform }}
+          provenance: false
+          build-args: ${{ matrix.entry.image.build_args || '' }}
+          cache-from: type=gha,scope=quorum-${{ matrix.entry.image.name }}-${{ matrix.entry.platform.arch }}
+          cache-to: type=gha,mode=max,ignore-error=true,scope=quorum-${{ matrix.entry.image.name }}-${{ matrix.entry.platform.arch }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/hivecommons/vexa
+            org.opencontainers.image.revision=${{ env.SHA }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+          outputs: type=image,name=${{ env.IMAGE_NS }}/${{ matrix.entry.image.repository }},push-by-digest=true,name-canonical=true,push=true
+
+      - name: Record digests
+        env:
+          KIND: ${{ matrix.entry.image.kind }}
+          ARCH: ${{ matrix.entry.platform.arch }}
+          D_ENV: ${{ steps.env.outputs.digest }}
+          D_BOT: ${{ steps.bot.outputs.digest }}
+          D_STT: ${{ steps.stt.outputs.digest }}
+          D_STT_GPU: ${{ steps.stt-gpu.outputs.digest }}
+          D_PLAIN: ${{ steps.plain.outputs.digest }}
+          REPO: ${{ matrix.entry.image.repository }}
+        run: |
+          set -euo pipefail
+          out="$DIGESTS/${{ matrix.entry.image.name }}-$ARCH.txt"
+          case "$KIND" in
+            bot)   printf 'vexa-meet-join-env %s %s\nvexa-bot %s %s\n' "$ARCH" "$D_ENV" "$ARCH" "$D_BOT" > "$out" ;;
+            stt)   printf 'vexa-transcription-cpu %s %s\n' "$ARCH" "$D_STT" > "$out" ;;
+            stt-gpu) printf 'vexa-transcription-gpu %s %s\n' "$ARCH" "$D_STT_GPU" > "$out" ;;
+            plain) printf '%s %s %s\n' "$REPO" "$ARCH" "$D_PLAIN" > "$out" ;;
+          esac
+          if awk 'NF != 3 || $3 !~ /^sha256:/ {bad=1} END {exit !bad}' "$out"; then
+            echo "::error ::missing digest"; cat "$out"; exit 1
+          fi
+          cat "$out"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digests-${{ matrix.entry.image.name }}-${{ matrix.entry.platform.arch }}
+          path: ${{ env.DIGESTS }}/${{ matrix.entry.image.name }}-${{ matrix.entry.platform.arch }}.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAGS: ${{ needs.plan.outputs.tags }}
+      REPOS: ${{ needs.plan.outputs.repositories }}
+      SHA: ${{ needs.plan.outputs.sha }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digests-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create multi-arch manifests
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/digests"
+          cat "$D"/*.txt > "$RUNNER_TEMP/all.txt"
+          OUT="$RUNNER_TEMP/published"; mkdir -p "$OUT"
+          {
+            echo "## quorum-images $VERSION"
+            echo
+            echo "source commit: \`$SHA\`; tags: \`$TAGS\`"
+            echo
+            echo "| image | pin | platforms (per-arch digest) |"
+            echo "|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo '[]' > "$OUT/digests.json"
+          for img in $REPOS; do
+            amd="$(awk -v i="$img" '$1==i && $2=="amd64" {print $3}' "$RUNNER_TEMP/all.txt")"
+            arm="$(awk -v i="$img" '$1==i && $2=="arm64" {print $3}' "$RUNNER_TEMP/all.txt")"
+            if [ -z "$amd" ]; then echo "::error ::missing amd64 digest for $img"; exit 1; fi
+            # arm64 is optional: an image may be amd64-only (transcription-gpu, CUDA base).
+            ref="$IMAGE_NS/$img"
+            targs=(); for t in $TAGS; do targs+=(-t "$ref:$t"); done
+            sources=("$ref@$amd"); [ -z "$arm" ] || sources+=("$ref@$arm")
+            docker buildx imagetools create "${targs[@]}" "${sources[@]}"
+            manifest="$(docker buildx imagetools inspect "$ref:$VERSION" --format '{{json .Manifest}}')"
+            idx="$(jq -r .digest <<<"$manifest")"
+            plats="$(jq -r '[.manifests[] | "\(.platform.os)/\(.platform.architecture)=\(.digest)"] | join(", ")' <<<"$manifest")"
+            if ! grep -q "linux/amd64=" <<<"$plats" || { [ -n "$arm" ] && ! grep -q "linux/arm64=" <<<"$plats"; }; then
+              echo "::error ::$img manifest lacks a platform: $plats"; exit 1
+            fi
+            echo "$ref:$VERSION@$idx  [$plats]"
+            echo "| $ref | \`$VERSION@$idx\` | $plats |" >> "$GITHUB_STEP_SUMMARY"
+            jq --arg r "$ref" --arg t "$VERSION" --arg d "$idx" --argjson m "$manifest" \
+              '. + [{repository: $r, tag: $t, digest: $d,
+                     platforms: [$m.manifests[] | {platform: "\(.platform.os)/\(.platform.architecture)", digest: .digest}]}]' \
+              "$OUT/digests.json" > "$OUT/tmp.json" && mv "$OUT/tmp.json" "$OUT/digests.json"
+          done
+          cat "$OUT/digests.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digests
+          path: ${{ runner.temp }}/published/digests.json
+          if-no-files-found: error
+          retention-days: 90

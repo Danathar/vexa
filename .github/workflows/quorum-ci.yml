@@ -1,0 +1,151 @@
+# quorum-ci (workflow name: ci): build + unit tests for the TypeScript services this fork patches (the meeting bot, and the
+# mixed-pipeline, gmeet-pipeline and teams-capture modules it depends on). No images, no deploys, no secrets: quorum-images.yml owns
+# publishing. The required status check is the job name below ("bot build and test").
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # quorum-upstream-sync.yml dispatches this after it pushes a merge to main.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep in step with packageManager in package.json and the bot Dockerfile (node 22, pnpm 11.7.0).
+  NODE_VERSION: "22"
+  PNPM_VERSION: "11.7.0"
+  # Packages this fork modifies, as pnpm filters. "..." also selects their workspace dependencies.
+  BOT_FILTER: "@vexa/bot..."
+  MIXED_PIPELINE_FILTER: "@vexa/mixed-pipeline"
+  GMEET_PIPELINE_FILTER: "@vexa/gmeet-pipeline"
+  TEAMS_CAPTURE_FILTER: "@vexa/teams-capture"
+  BOT_PACKAGE: "@vexa/bot"
+  # Browser-side capture packages the bot bundles via build-browser-utils.mjs but does not list as
+  # dependencies; the bot Dockerfile builds them first, so we do too.
+  CAPTURE_PACKAGES: "@vexa/capture-codec @vexa/gmeet-capture @vexa/mixed-capture-core @vexa/record-chunker @vexa/jitsi-capture @vexa/teams-capture @vexa/zoom-capture"
+
+jobs:
+  bot:
+    name: bot build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The daily upstream sync disables every workflow whose file is not quorum-* (see
+      # .github/quorum/disable-upstream-workflows.sh), so a workflow of ours with another name
+      # would silently stop running. Fail here instead.
+      # The sync pushes with GITHUB_TOKEN, and such a push starts no `push` workflow.
+      - name: The upstream sync dispatches ci and osv-scan for its merge
+        run: |
+          for f in quorum-ci.yml quorum-osv-scan.yml; do
+            grep -q "gh workflow run $f --ref main" .github/workflows/quorum-upstream-sync.yml
+            grep -q '^  workflow_dispatch:' ".github/workflows/$f"
+          done
+
+      - name: Every workflow file is named quorum-*
+        run: |
+          bad="$(find .github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) ! -name 'quorum-*' -print)"
+          if [ -n "$bad" ]; then
+            echo "::error ::these workflow files would be disabled by the upstream sync; rename them to quorum-*: $bad"
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build browser capture packages
+        run: |
+          args=()
+          for p in $CAPTURE_PACKAGES; do args+=(--filter "$p"); done
+          pnpm "${args[@]}" run build
+
+      - name: Build bot and its workspace dependencies
+        run: pnpm --filter "$BOT_FILTER" run build
+
+      - name: Test mixed-pipeline
+        if: ${{ !cancelled() }}
+        run: pnpm --filter "$MIXED_PIPELINE_FILTER" run test
+
+      - name: Test bot
+        if: ${{ !cancelled() }}
+        run: pnpm --filter "$BOT_PACKAGE" run test
+
+      # Built above: gmeet-pipeline through the bot's workspace dependencies, teams-capture through
+      # CAPTURE_PACKAGES. gmeet-pipeline's suite holds the log-redaction regression test (vexa#24).
+      - name: Test gmeet-pipeline
+        if: ${{ !cancelled() }}
+        run: pnpm --filter "$GMEET_PIPELINE_FILTER" run test
+
+      - name: Test teams-capture
+        if: ${{ !cancelled() }}
+        run: pnpm --filter "$TEAMS_CAPTURE_FILTER" run test
+
+      # The suites below cover fork-patched surfaces that no other workflow runs
+      # (hivecommons/quorum#151). They are unconditional on purpose: a step that quietly no-ops
+      # is the gap they exist to close.
+
+      # admin-api carries its own uv.lock; --frozen installs strictly from it and never updates it.
+      # Docker is present on ubuntu-24.04, which the testcontainers-backed evals need (they skip
+      # without it).
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: ${{ !cancelled() }}
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            core/identity/services/admin-api/uv.lock
+            core/signals/uv.lock
+
+      - name: Test admin-api
+        if: ${{ !cancelled() }}
+        working-directory: core/identity/services/admin-api
+        run: |
+          uv sync --frozen --group dev
+          uv run --frozen pytest
+
+      # signals is fork-only (upstream does not publish it); fakeredis and httpx.MockTransport
+      # stand in for redis and every HTTP peer, so this needs no services.
+      - name: Test signals
+        if: ${{ !cancelled() }}
+        working-directory: core/signals
+        run: |
+          uv sync --frozen --group dev
+          uv run --frozen pytest
+
+      # test_template.sh exits 0 with "SKIP: helm not installed" when helm is absent, so helm must
+      # be installed here or this step passes while asserting nothing.
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        if: ${{ !cancelled() }}
+        with:
+          version: v3.22.1
+
+      - name: Test helm templates
+        if: ${{ !cancelled() }}
+        run: |
+          command -v helm
+          bash deploy/helm/tests/test_template.sh
+
+      # clients/extension is not a pnpm workspace member (pnpm-workspace.yaml lists clients/terminal
+      # only) and ships its own package-lock.json, so it installs with npm, not pnpm --filter.
+      - name: Test clients/extension
+        if: ${{ !cancelled() }}
+        working-directory: clients/extension
+        run: |
+          npm ci
+          npm test
