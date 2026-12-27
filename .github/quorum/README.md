@@ -61,6 +61,11 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 | `quorum/disable-upstream-workflows.sh` | Safety net: disables every registered workflow whose file is not `quorum-*` |
 | `quorum/RUNBOOK.md` | What to do when the sync conflicts or fails, an image build fails, or a deployed image must be backed out |
 
+Besides the suites named in its row above, `quorum-ci.yml`'s required `bot build and test` job
+also runs the pytest suites of the other fork-patched Python packages (`core/runtime`,
+`meeting-api`, `gateway`, `conformance`, `core/flows`, `transcription`, `clients/slim`) and the
+`gmeet-capture`, `mixed-capture-core` and `transcribe-whisper` module tests.
+
 ## Two sources
 
 `quorum-images.yml` has an input `source`:
