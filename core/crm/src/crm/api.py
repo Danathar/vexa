@@ -16,7 +16,7 @@ from typing import Literal
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 
 from . import blocks as blocks_mod
 from . import caller as caller_mod
@@ -415,6 +415,20 @@ def create_app(store: Store, identity, org_id: str, internal_secret: str = '', l
 
     @app.get('/health')
     def health():
+        return {'status': 'ok', 'domain': 'crm'}
+
+    @app.get('/ready')
+    def ready():
+        # READINESS, not liveness: the CRM serves nothing without its database, so a replica that
+        # cannot reach it leaves service (503) instead of restarting; `/health` stays liveness.
+        try:
+            if store is None:
+                raise RuntimeError('no store')
+            with store.engine.connect() as c:
+                c.execute(text('SELECT 1'))
+        except Exception:  # noqa: BLE001 - any failure to answer means not ready
+            return JSONResponse(status_code=503, content={'status': 'unavailable', 'domain': 'crm',
+                                                          'reason': 'database_unavailable'})
         return {'status': 'ok', 'domain': 'crm'}
 
     @app.get('/.well-known/mcp-tools.json')

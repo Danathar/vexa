@@ -48,7 +48,7 @@ DESK_TOOL_PREFIX = 'desktop_'
 
 #: What stays served when the CRM is off: liveness, the (then empty) tool manifest, and the OpenAPI
 #: the MCP edge reads beside a manifest — none of them is the feature.
-ALWAYS_SERVED = frozenset({'/health', '/.well-known/mcp-tools.json', '/openapi.json'})
+ALWAYS_SERVED = frozenset({'/health', '/ready', '/.well-known/mcp-tools.json', '/openapi.json'})
 #: Erasing an individual's personal CRM on account delete (internal secret): served even when the
 #: CRM is switched off, because rows written while it was on must still go with the account.
 ERASE_PATH = re.compile(r'^/internal/orgs/p-[0-9]+/erase$')
