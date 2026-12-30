@@ -129,36 +129,6 @@ vulnerabilities:
       - "pkg:pypi/protobuf@5.28.2"
     statement: "fedirz/faster-whisper-server:latest-cpu (Lite LOCAL_STT sidecar, opt-in, operator-pulled). The upstream image is no longer maintained (the project continues as speaches) and ships Python and Ubuntu packages with fixed advisories it will not take. Replacing the sidecar is a separate change."
     expired_at: 2026-12-31
-  - id: CVE-2026-102266
-    purls:
-      - "pkg:pypi/pyjwt@2.13.0"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-102267
-    purls:
-      - "pkg:pypi/pyjwt@2.13.0"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-102268
-    purls:
-      - "pkg:pypi/pyjwt@2.13.0"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-102271
-    purls:
-      - "pkg:pypi/pyjwt@2.13.0"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-102272
-    purls:
-      - "pkg:pypi/pyjwt@2.13.0"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-102273
-    purls:
-      - "pkg:pypi/pyjwt@2.13.0"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
   - id: CVE-2026-102276
     purls:
       - "pkg:npm/brace-expansion@2.0.2"
@@ -168,51 +138,6 @@ vulnerabilities:
     purls:
       - "pkg:npm/brace-expansion@2.0.2"
     statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
-    expired_at: 2026-12-31
-  - id: CVE-2026-102993
-    purls:
-      - "pkg:pypi/pypdf@6.16.1"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-102994
-    purls:
-      - "pkg:pypi/pypdf@6.16.1"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-102995
-    purls:
-      - "pkg:pypi/pypdf@6.16.1"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-102996
-    purls:
-      - "pkg:pypi/pypdf@6.16.1"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-102997
-    purls:
-      - "pkg:pypi/pypdf@6.16.1"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-102998
-    purls:
-      - "pkg:pypi/pypdf@6.16.1"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-102999
-    purls:
-      - "pkg:pypi/pypdf@6.16.1"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-103000
-    purls:
-      - "pkg:pypi/pypdf@6.16.1"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-103111
-    purls:
-      - "pkg:apk/alpine/pcre2@10.48-r0?arch=x86_64&distro=3.24.2"
-    statement: "nginx:alpine (the transcription stack's load balancer, deploy/transcription, operator-pulled). Alpine packages in the upstream image, which has not taken the fix yet; the floating tag picks it up on the next pull."
     expired_at: 2026-12-31
   - id: CVE-2026-104851
     purls:
@@ -229,12 +154,6 @@ vulnerabilities:
     purls:
       - "pkg:npm/brace-expansion@2.0.2"
     statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
-    expired_at: 2026-12-31
-  - id: CVE-2026-14456
-    purls:
-      - "pkg:apk/alpine/libcrypto3@3.5.7-r0?arch=x86_64&distro=3.24.1"
-      - "pkg:apk/alpine/libssl3@3.5.7-r0?arch=x86_64&distro=3.24.1"
-    statement: "versity/versitygw v1.8.0 (Lite and Compose object storage; v1.8.0 is the latest release, 2026-09-04). Go's standard library and golang.org/x/net in the versitygw binary, and Alpine's OpenSSL. The gateway is reachable on the stack's own networks and, in Compose, on host loopback only; the next versitygw release is taken when it is published."
     expired_at: 2026-12-31
   - id: CVE-2026-21441
     purls:
@@ -437,11 +356,6 @@ vulnerabilities:
       - "pkg:deb/ubuntu/openssl@3.0.2-0ubuntu1.18?arch=amd64&distro=ubuntu-22.04"
     statement: "fedirz/faster-whisper-server:latest-cpu (Lite LOCAL_STT sidecar, opt-in, operator-pulled). The upstream image is no longer maintained (the project continues as speaches) and ships Python and Ubuntu packages with fixed advisories it will not take. Replacing the sidecar is a separate change. mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. nvidia/cuda:12.3.2-cudnn9-runtime-ubuntu22.04 (base of the GPU transcription image, which the operator builds; Vexa publishes no transcription image). Ubuntu 22.04 packages (OpenSSL, GnuPG) with security updates newer than the base; the operator's build inherits them. Moving the CUDA base is part of the transcription image decision (S72)."
     expired_at: 2026-12-31
-  - id: CVE-2026-4775
-    purls:
-      - "pkg:apk/alpine/tiff@4.7.1-r0?arch=x86_64&distro=3.24.2"
-    statement: "nginx:alpine (the transcription stack's load balancer, deploy/transcription, operator-pulled). Alpine packages in the upstream image, which has not taken the fix yet; the floating tag picks it up on the next pull."
-    expired_at: 2026-12-31
   - id: CVE-2026-48545
     purls:
       - "pkg:pypi/gradio@4.44.0"
@@ -596,12 +510,6 @@ vulnerabilities:
       - "pkg:golang/stdlib@v1.27.1"
     statement: "postgres:17-alpine (Compose and Helm database). The finding is Go's standard library inside gosu, which the official image runs once at start to drop from root before exec'ing postgres; gosu reads no network input. It clears when Docker rebuilds gosu with a newer Go, and the digest pin moves with it. versity/versitygw v1.8.0 (Lite and Compose object storage; v1.8.0 is the latest release, 2026-09-04). Go's standard library and golang.org/x/net in the versitygw binary, and Alpine's OpenSSL. The gateway is reachable on the stack's own networks and, in Compose, on host loopback only; the next versitygw release is taken when it is published."
     expired_at: 2026-12-31
-  - id: CVE-2026-82049
-    purls:
-      - "pkg:apk/wolfi/python-3.13-base@3.13.15-r4?arch=x86_64&distro=20230201"
-      - "pkg:apk/wolfi/python-3.13@3.13.15-r4?arch=x86_64&distro=20230201"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
   - id: CVE-2026-84782
     purls:
       - "pkg:deb/ubuntu/libssl3@3.0.2-0ubuntu1.14?arch=amd64&distro=ubuntu-22.04"
@@ -611,11 +519,6 @@ vulnerabilities:
       - "pkg:deb/ubuntu/openssl@3.0.2-0ubuntu1.15?arch=amd64&distro=ubuntu-22.04"
       - "pkg:deb/ubuntu/openssl@3.0.2-0ubuntu1.18?arch=amd64&distro=ubuntu-22.04"
     statement: "fedirz/faster-whisper-server:latest-cpu (Lite LOCAL_STT sidecar, opt-in, operator-pulled). The upstream image is no longer maintained (the project continues as speaches) and ships Python and Ubuntu packages with fixed advisories it will not take. Replacing the sidecar is a separate change. mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. nvidia/cuda:12.3.2-cudnn9-runtime-ubuntu22.04 (base of the GPU transcription image, which the operator builds; Vexa publishes no transcription image). Ubuntu 22.04 packages (OpenSSL, GnuPG) with security updates newer than the base; the operator's build inherits them. Moving the CUDA base is part of the transcription image decision (S72)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-93990
-    purls:
-      - "pkg:apk/alpine/libexpat@2.8.4-r0?arch=x86_64&distro=3.24.2"
-    statement: "nginx:alpine (the transcription stack's load balancer, deploy/transcription, operator-pulled). Alpine packages in the upstream image, which has not taken the fix yet; the floating tag picks it up on the next pull."
     expired_at: 2026-12-31
   - id: CVE-2026-9496
     purls:
@@ -644,21 +547,6 @@ vulnerabilities:
       - "pkg:pypi/urllib3@2.2.3"
       - "pkg:pypi/urllib3@2.7.0"
     statement: "fedirz/faster-whisper-server:latest-cpu (Lite LOCAL_STT sidecar, opt-in, operator-pulled). The upstream image is no longer maintained (the project continues as speaches) and ships Python and Ubuntu packages with fixed advisories it will not take. Replacing the sidecar is a separate change. litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: GHSA-c2m8-h5v5-343r
-    purls:
-      - "pkg:pypi/tornado@6.5.8"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: GHSA-chx6-46f5-w4vp
-    purls:
-      - "pkg:pypi/tornado@6.5.8"
-    statement: "litellm/litellm v1.97.2 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Python and Wolfi packages inside LiteLLM's own image; no LiteLLM release scanned on 2026-10-10 (v1.97.2, v1.101.2, v1.102.1) is free of them. The shim is bumped on purpose with its configuration (deploy/compose/llm-shim/README.md)."
-    expired_at: 2026-12-31
-  - id: GHSA-6q48-6c7w-9gw2
-    purls:
-      - "pkg:pypi/certifi@2024.8.30"
-    statement: "fedirz/faster-whisper-server:latest-cpu (Lite LOCAL_STT sidecar, opt-in, operator-pulled). The upstream image is no longer maintained (the project continues as speaches) and ships Python and Ubuntu packages with fixed advisories it will not take. Replacing the sidecar is a separate change."
     expired_at: 2026-12-31
   - id: CVE-2026-112393
     purls:
@@ -1285,41 +1173,6 @@ vulnerabilities:
       - "pkg:apk/alpine/postgresql18-client@18.6-r0"
     statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
     expired_at: 2026-12-31
-  - id: CVE-2026-11979
-    purls:
-      - "pkg:apk/alpine/libxml2@2.13.9-r2"
-    statement: "postgres:17-alpine (Compose and Helm database). Alpine's libxml2, bundled in the base image at 2.13.9-r2, with no newer build at this digest yet; clears when the pin moves."
-    expired_at: 2026-12-31
-  - id: CVE-2026-86138
-    purls:
-      - "pkg:apk/alpine/libxml2@2.13.9-r2"
-    statement: "postgres:17-alpine (Compose and Helm database). Alpine's libxml2, bundled in the base image at 2.13.9-r2, with no newer build at this digest yet; clears when the pin moves."
-    expired_at: 2026-12-31
-  - id: CVE-2026-86139
-    purls:
-      - "pkg:apk/alpine/libxml2@2.13.9-r2"
-    statement: "postgres:17-alpine (Compose and Helm database). Alpine's libxml2, bundled in the base image at 2.13.9-r2, with no newer build at this digest yet; clears when the pin moves."
-    expired_at: 2026-12-31
-  - id: CVE-2026-86140
-    purls:
-      - "pkg:apk/alpine/libxml2@2.13.9-r2"
-    statement: "postgres:17-alpine (Compose and Helm database). Alpine's libxml2, bundled in the base image at 2.13.9-r2, with no newer build at this digest yet; clears when the pin moves."
-    expired_at: 2026-12-31
-  - id: CVE-2026-86142
-    purls:
-      - "pkg:apk/alpine/libxml2@2.13.9-r2"
-    statement: "postgres:17-alpine (Compose and Helm database). Alpine's libxml2, bundled in the base image at 2.13.9-r2, with no newer build at this digest yet; clears when the pin moves."
-    expired_at: 2026-12-31
-  - id: CVE-2026-86143
-    purls:
-      - "pkg:apk/alpine/libxml2@2.13.9-r2"
-    statement: "postgres:17-alpine (Compose and Helm database). Alpine's libxml2, bundled in the base image at 2.13.9-r2, with no newer build at this digest yet; clears when the pin moves."
-    expired_at: 2026-12-31
-  - id: CVE-2026-86144
-    purls:
-      - "pkg:apk/alpine/libxml2@2.13.9-r2"
-    statement: "postgres:17-alpine (Compose and Helm database). Alpine's libxml2, bundled in the base image at 2.13.9-r2, with no newer build at this digest yet; clears when the pin moves."
-    expired_at: 2026-12-31
   - id: CVE-2026-140234
     purls:
       - "pkg:npm/tar@7.5.22"
@@ -1487,20 +1340,6 @@ vulnerabilities:
     expired_at: 2026-12-31
   - id: CVE-2026-107494
     purls:
-      - "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1"
-      - "pkg:deb/debian/openssl@3.5.9-1~deb13u1"
-      - "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1"
-    statement: "node:22-trixie-slim (base of the terminal image and of the mock-bot CI test image) and python:3.12-slim (base of every Python service image). Debian 13.8 packages; the fix, OpenSSL 3.5.10-1~deb13u1, is published in Debian but not in the digests Docker Library built for these tags (the current digest of each tag is the pinned one). Clears on the next Docker Library rebuild of the image; reviewed again 2026-12-19 so a rebuild is picked up promptly."
-    expired_at: 2026-12-19
-  - id: CVE-2026-124709
-    purls:
-      - "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1"
-      - "pkg:deb/debian/openssl@3.5.9-1~deb13u1"
-      - "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1"
-    statement: "node:22-trixie-slim (base of the terminal image and of the mock-bot CI test image) and python:3.12-slim (base of every Python service image). Debian 13.8 packages; the fix, OpenSSL 3.5.10-1~deb13u1, is published in Debian but not in the digests Docker Library built for these tags (the current digest of each tag is the pinned one). Clears on the next Docker Library rebuild of the image; reviewed again 2026-12-19 so a rebuild is picked up promptly."
-    expired_at: 2026-12-19
-  - id: CVE-2026-107494
-    purls:
       - "pkg:deb/debian/libssl3t64@3.5.7-1~deb13u3"
       - "pkg:deb/debian/openssl@3.5.7-1~deb13u3"
       - "pkg:deb/debian/openssl-provider-legacy@3.5.7-1~deb13u3"
@@ -1525,12 +1364,6 @@ vulnerabilities:
       - "pkg:npm/tar@7.5.22"
     statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision."
     expired_at: 2026-12-31
-  - id: CVE-2026-136270
-    purls:
-      - "pkg:deb/debian/libc-bin@2.41-12+deb13u5"
-      - "pkg:deb/debian/libc6@2.41-12+deb13u5"
-    statement: "node:22-trixie-slim (base of the terminal image and of the mock-bot CI test image) and python:3.12-slim (base of every Python service image). Debian 13.8 glibc; the fix, 2.41-12+deb13u6, is published in Debian but not in the digests Docker Library built for these tags (python:3.12-slim's current digest is the pinned one; node:22-trixie-slim's refreshed digest of 2026-12-09 is a Node 22.24.0 rebuild on the same Debian layer). Vexa's Python service images built on python:3.12-slim run apt-get upgrade, so they take the fix at build time. Clears on the next Docker Library rebuild of the base; reviewed again 2026-12-19 so a rebuild is picked up promptly."
-    expired_at: 2026-12-19
   - id: CVE-2026-136270
     purls:
       - "pkg:deb/debian/libc-bin@2.41-12+deb13u4"
@@ -1614,14 +1447,6 @@ vulnerabilities:
     statement: "Alpine busybox in livekit/livekit-server:v1.13.11, nginx:alpine-slim, edoburu/pgbouncer:latest and versity/versitygw:v1.11.0. Alpine publishes the fix, but no build of the livekit, versitygw v1.11.0, nginx or pgbouncer tags carries it (2026-12-24): the current nginx and pgbouncer digests still ship 1.37.0-r31. Re-read on expiry."
     expired_at: 2026-12-31
   - id: CVE-2026-97044
-    purls:
-      - "pkg:golang/golang.org/x/net@v0.59.0"
-      - "pkg:golang/golang.org/x/net@v0.62.0"
-      - "pkg:golang/stdlib@v1.27.3"
-      - "pkg:golang/stdlib@v1.24.6"
-    statement: "Go code compiled into upstream binaries: livekit-server v1.13.11, versitygw v1.11.0 and gosu in postgres:17-alpine. Vexa cannot patch them, and no published build of livekit or versitygw is on golang.org/x/net 0.64.0 and Go 1.27.5 (2026-12-24: livekit v1.14.1 and versitygw v1.12.0 are on x/net 0.63.0 and Go 1.27.4)."
-    expired_at: 2026-12-31
-  - id: CVE-2026-97047
     purls:
       - "pkg:golang/golang.org/x/net@v0.59.0"
       - "pkg:golang/golang.org/x/net@v0.62.0"
