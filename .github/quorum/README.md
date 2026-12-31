@@ -61,6 +61,9 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 | `quorum/upstream-sync.sh` | The merge logic used by the sync workflow |
 | `quorum/keep-our-workflows.sh` | Resets `.github/workflows/` to our main during a sync merge |
 | `quorum/disable-upstream-workflows.sh` | Safety net: disables every registered workflow whose file is not `quorum-*` or `ci-rerun-request.yml` |
+| `quorum/test-plan.sh` | Test for `plan.sh` (needs `git`, `jq` and `bash`; `docker` and `gh` are stubbed). CI does not run it: run `bash .github/quorum/test-plan.sh` by hand after changing `plan.sh` or `images.json` |
+| `quorum/test-keep-our-workflows.sh` | Test for `keep-our-workflows.sh` (needs only `git`; builds throwaway repos). CI does not run it: run `bash .github/quorum/test-keep-our-workflows.sh` by hand after changing the script |
+| `quorum/test-upstream-sync.sh` | Test for `upstream-sync.sh` (needs only `git`; `gh` is stubbed). CI does not run it: run `bash .github/quorum/test-upstream-sync.sh` by hand after changing the script |
 | `quorum/RUNBOOK.md` | What to do when the sync conflicts or fails, an image build fails, or a deployed image must be backed out |
 
 Besides the suites named in its row above, `quorum-ci.yml`'s required `bot build and test` job
