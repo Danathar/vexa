@@ -34,6 +34,8 @@ def test_nothing_is_fetched_into_a_shell(path):
 
 @pytest.mark.parametrize("path", DOCKERFILES, ids=lambda p: str(p.relative_to(AGENT)))
 def test_uv_is_past_its_advisories(path):
-    versions = re.findall(r"uv==(\d+)\.(\d+)\.(\d+)", path.read_text())
+    text = path.read_text()
+    versions = re.findall(r"^ARG UV_VERSION=(\d+)\.(\d+)\.(\d+)$", text, flags=re.M)
     assert versions
     assert all(tuple(map(int, v)) >= (0, 11, 15) for v in versions)
+    assert "sha256sum -c -" in text.split("ARG UV_VERSION", 1)[1].split("uv --version", 1)[0]
