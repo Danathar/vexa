@@ -1,0 +1,63 @@
+# gitleaks configuration for hivecommons/vexa, read by .github/workflows/quorum-secret-scan.yml.
+# It extends gitleaks' default rules and only allowlists content that is synthetic by
+# construction. Every entry says why. Prefer a narrow entry here (a path or a placeholder
+# pattern) over a blanket one; a single reviewed false positive goes in .gitleaksignore by its
+# fingerprint instead. Never allowlist a real credential: rotate it (see SECURITY.md).
+# A pull request controls its own workflow and this config. Runs on main use the config committed
+# there, so review every change to these files explicitly; they are not an independent backstop
+# against a weakened gate merged with a secret. .github/quorum/test-secret-scan.sh checks that a
+# planted key is still caught with the current config.
+title = "hivecommons/vexa"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Test suites and golden contract vectors carry fabricated tokens by design"
+paths = [
+  '''(^|/)tests?/''',
+  '''(^|/)__tests__/''',
+  '''\.(test|spec)\.[cm]?[jt]sx?$''',
+  '''(^|/)test_[^/]*\.py$''',
+  '''(^|/)[^/]*_test\.py$''',
+  '''(^|/)golden/''',
+]
+
+[[allowlists]]
+description = "Content digests (sha256 of contracts and release manifests), not credentials"
+paths = [
+  '''(^|/)[^/]*\.seal\.json$''',
+  '''^releases/[^/]+/witness\.json$''',
+]
+
+[[allowlists]]
+description = "Type annotations the generic-api-key rule reads as key: \"...\""
+regexTarget = "match"
+regexes = [
+  '''key: "Ed25519P(rivate|ublic)Key''',
+]
+
+[[allowlists]]
+description = "Documentation placeholders and names that are not secret values"
+regexes = [
+  # curl examples in the docs: X-API-Key: your-api-key, YOUR_API_KEY, <api-key>
+  '''(?i)^(your|my)[-_]?(api[-_]?)?(key|token|secret)$''',
+  '''^YOUR_[A-Z0-9_]+$''',
+  '''^<[^>]+>$''',
+  # Truncated example tokens such as vex_abc123def456...
+  '''\.\.\.$''',
+  # The published (RFC 8032) delegation.v1 test vector key, by name
+  '''published-test-vector''',
+  # Image names in release tooling (v012-meeting-api)
+  '''^v0\d\d-[a-z-]+$''',
+]
+
+[[allowlists]]
+description = "References and digests the generic rule reads as values"
+regexTarget = "match"
+regexes = [
+  # Helm existingSecret names a Kubernetes Secret, it does not hold one
+  '''existingSecret:''',
+  # Pinned sha256 digests of downloaded artifacts
+  '''(?i)_SHA256=[0-9a-f]{64}''',
+]
