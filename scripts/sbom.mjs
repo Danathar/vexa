@@ -21,9 +21,8 @@
  *   3. Lite apt   — every package name installed in Dockerfile.lite's final stage.
  *                   Docker source does not resolve Ubuntu versions or licences, so
  *                   those fields are explicitly NOASSERTION pending image scanning.
- *   4. baked model — onnx-community/pyannote-segmentation-3.0 (MIT), baked into
- *                   vexaai/vexa-bot + vexaai/vexa-lite at /opt/hf-cache. Fully
- *                   specified (licence + copyright + download location). Mirrors
+ *   4. baked artifacts — model/profile weights and release binaries, fully specified
+ *                   (licence + copyright + download location). Mirrors
  *                   THIRD_PARTY_LICENSES.md; the piece gate:licenses cannot see.
  *
  * The npm and pip sources are best-effort: a missing pnpm index or absent uv.locks
@@ -236,6 +235,18 @@ const BAKED_VALKEY = {
   comment: "Source-built (BUILD_TLS=no) into vexaai/vexa-lite; valkey-server + valkey-cli at /usr/local/bin, notice at /usr/local/share/valkey/LICENSE. compose/helm pin valkey/valkey:8-alpine (user-pulled, in image-licenses.json). #653.",
 };
 
+// uv is no longer installed as a Python package, so the package-licence scan cannot see the
+// standalone release binary. Record the distributed binary and selected MIT option explicitly.
+const BAKED_UV = {
+  eco: "github", name: "uv", version: "0.13.4",
+  licenseDeclared: "MIT OR Apache-2.0", licenseConcluded: "MIT",
+  copyrightText: "Copyright (c) 2025 Astral Software Inc.",
+  downloadLocation: "https://github.com/astral-sh/uv/releases/tag/0.13.4",
+  purl: "pkg:github/astral-sh/uv@0.13.4",
+  supplier: "Organization: Astral Software Inc.",
+  comment: "Architecture-specific standalone binary in Vexa Python service images and vexaai/vexa-lite at /usr/local/bin/uv; checksum-verified MIT notice at /usr/local/share/licenses/uv/LICENSE-MIT. Notice: THIRD_PARTY_LICENSES.md.",
+};
+
 // The seccomp profile meeting bots run under (core/runtime/src/runtime_kernel/seccomp-userns.json): Docker
 // Engine 29.6.2's default profile from moby/profiles, with one rule added (user namespaces, for the
 // bots' Chromium sandbox). A modified Apache-2.0 file VENDORED into the runtime and Lite images, so no
@@ -311,6 +322,10 @@ const valkeyId = spdxId("Package", "github", "valkey", "8.1.9");
 packages.push(pkgObject(BAKED_VALKEY, valkeyId));
 relationships.push({ spdxElementId: ROOT_ID, relatedSpdxElement: valkeyId, relationshipType: "CONTAINS" });
 
+const uvId = spdxId("Package", "github", "uv", "0.13.4");
+packages.push(pkgObject(BAKED_UV, uvId));
+relationships.push({ spdxElementId: ROOT_ID, relatedSpdxElement: uvId, relationshipType: "CONTAINS" });
+
 const seccompId = spdxId("Package", "github", "moby-profiles-seccomp", "docker-v29.6.2");
 packages.push(pkgObject(VENDORED_SECCOMP, seccompId));
 relationships.push({ spdxElementId: ROOT_ID, relatedSpdxElement: seccompId, relationshipType: "CONTAINS" });
@@ -340,7 +355,7 @@ const doc = {
   creationInfo: {
     created: CREATED,
     creators: ["Tool: vexa-sbom (scripts/sbom.mjs)", "Organization: Vexa"],
-    comment: `Coverage: npm deps=${npm.length} (declared licences via pnpm), pip deps=${pip.length} (inventory only, licence=NOASSERTION — pip-licenses owed per ADR-0009), Lite final-stage apt packages=${liteApt.length} (source-declared names; version/licence=NOASSERTION pending image enrichment), baked artifacts=4 (pyannote model weights + Valkey engine + the vendored, modified moby seccomp profile + the MediaPipe selfie segmenter model, fully specified). Non-dependency baked artifacts sit outside gate:licenses (audited by gate:image-licenses); see THIRD_PARTY_LICENSES.md.`,
+    comment: `Coverage: npm deps=${npm.length} (declared licences via pnpm), pip deps=${pip.length} (inventory only, licence=NOASSERTION — pip-licenses owed per ADR-0009), Lite final-stage apt packages=${liteApt.length} (source-declared names; version/licence=NOASSERTION pending image enrichment), baked artifacts=5 (pyannote model weights + Valkey engine + uv binary + the vendored, modified moby seccomp profile + the MediaPipe selfie segmenter model, fully specified). Non-dependency baked artifacts sit outside gate:licenses (audited by gate:image-licenses); see THIRD_PARTY_LICENSES.md.`,
   },
   packages,
   relationships,

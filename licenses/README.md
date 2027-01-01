@@ -15,6 +15,7 @@ SBOM ([`scripts/sbom.mjs`](../scripts/sbom.mjs)).
 | `onnx-community-pyannote-segmentation-3.0.LICENSE.txt` | `onnx-community/pyannote-segmentation-3.0` (mixed-lane diarization weights) | MIT |
 | `mediapipe-selfie-segmenter.LICENSE.txt` | MediaPipe selfie segmenter model (`selfie_segmenter.tflite`, the terminal's call background blur), copied beside it as `clients/terminal/vendor/mediapipe/selfie_segmenter.LICENSE.txt` | Apache-2.0 |
 | `moby-profiles.LICENSE.txt` | Moby's default seccomp profile, modified and vendored as `core/runtime/src/runtime_kernel/seccomp-userns.json` (copied beside it as `seccomp-userns.LICENSE.txt`) | Apache-2.0 |
+| `uv-0.13.4.LICENSE-MIT.txt` | `uv` 0.13.4 release binary, installed at `/usr/local/bin/uv` in every Python service image and Lite | MIT (one option of MIT OR Apache-2.0) |
 
 **Adding an artifact:** drop its verbatim upstream licence here, `COPY` it next to the
 artifact in the Dockerfile(s) that bake it, add a row to `THIRD_PARTY_LICENSES.md`, and (for

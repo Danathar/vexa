@@ -374,6 +374,7 @@ test("pinned images: the list carries every surface, and an image built here is 
 // Each plant below was green before: a tag-only base, a download piped into a shell, a package
 // pip-installed beside the lock, and a uv older than the release that fixed its advisories.
 const ADMIN_DF = "core/identity/services/admin-api/Dockerfile";
+const ADMIN_UV_RE = /^ARG UV_VERSION=[\d.]+\nRUN set -eu;[\s\S]*?uv --version$/m;
 
 test("image-licenses RED: a base image pinned by tag only reds", () => {
   const r = withEdited(ADMIN_DF, /^FROM python:3\.12-slim@sha256:[0-9a-f]{64}/m, "FROM python:3.12-slim", () => runGate("image-licenses"));
@@ -382,18 +383,39 @@ test("image-licenses RED: a base image pinned by tag only reds", () => {
 });
 
 test("image-licenses RED: a download piped into a shell reds", () => {
-  const r = withEdited(ADMIN_DF, /^RUN pip install --no-cache-dir uv==[\d.]+$/m,
+  const r = withEdited(ADMIN_DF, ADMIN_UV_RE,
     "RUN curl -LsSf https://astral.sh/uv/install.sh | sh", () => runGate("image-licenses"));
   assert.equal(r.green, false);
   assert.match(r.out, /admin-api\/Dockerfile: a RUN pipes a download into a shell/);
 });
 
 test("image-licenses RED: a package installed beside the lock, or an old uv, reds", () => {
-  const r = withEdited(ADMIN_DF, /^RUN pip install --no-cache-dir uv==[\d.]+$/m,
+  const r = withEdited(ADMIN_DF, ADMIN_UV_RE,
     'RUN pip install --no-cache-dir uv==0.9.22 && uv pip install --system "uvicorn[standard]==0.34.0"', () => runGate("image-licenses"));
   assert.equal(r.green, false);
   assert.match(r.out, /admin-api\/Dockerfile: installs "uvicorn\[standard\]==0\.34\.0" beside the lock/);
   assert.match(r.out, /admin-api\/Dockerfile: uv==0\.9\.22 is older than 0\.11\.15/);
+});
+
+test("image-licenses RED: uv installed without checksum verification reds", () => {
+  const r = withEdited(ADMIN_DF, ADMIN_UV_RE,
+    "RUN pip install --no-cache-dir uv==0.13.4", () => runGate("image-licenses"));
+  assert.equal(r.green, false);
+  assert.match(r.out, /admin-api\/Dockerfile: pip install uv==0\.13\.4 has no checksum verification/);
+});
+
+test("image-licenses RED: a uv release binary without its licence notice reds", () => {
+  const notice = "install -D -m 0644 /tmp/uv-LICENSE-MIT /usr/local/share/licenses/uv/LICENSE-MIT;";
+  const r = withEdited(ADMIN_DF, notice, "", () => runGate("image-licenses"));
+  assert.equal(r.green, false, "uv shipped without its in-image licence notice");
+  assert.match(r.out, /admin-api\/Dockerfile: uv release binary has no checksum-verified MIT notice beside it/);
+});
+
+test("image-licenses RED: a uv licence notice without checksum verification reds", () => {
+  const verification = 'echo "860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c  /tmp/uv-LICENSE-MIT" | sha256sum -c -;';
+  const r = withEdited(ADMIN_DF, verification, "", () => runGate("image-licenses"));
+  assert.equal(r.green, false, "the in-image uv licence notice was not checksum-verified");
+  assert.match(r.out, /admin-api\/Dockerfile: uv release binary has no checksum-verified MIT notice beside it/);
 });
 
 const TERMINAL_DOCKERFILE = "clients/terminal/Dockerfile";
@@ -583,8 +605,8 @@ test("licenses RED: a shipped Python version with no licence row reds", () => {
 });
 
 test("licenses RED: a pip install line with no recorded closure reds", () => {
-  // the runtime image's one pip line is uv itself (its ASGI server comes from uv.lock)
-  const r = withEdited(RUNTIME_DOCKERFILE, "uv==0.13.4", "uv==0.13.5", () => runGate("licenses"));
+  // inject an unrecorded pip install line into the runtime image
+  const r = withEdited(RUNTIME_DOCKERFILE, "ARG UV_VERSION=0.13.4", "RUN pip install --no-cache-dir uv==0.13.5\nARG UV_VERSION=0.13.4", () => runGate("licenses"));
   assert.equal(r.green, false, "an unresolved pip install line passed");
   assert.match(r.out, /core\/runtime\/Dockerfile: `pip install uv==0\.13\.5` has no resolved closure/);
 });

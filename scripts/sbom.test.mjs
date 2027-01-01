@@ -92,3 +92,16 @@ test("the vendored, modified moby seccomp profile is in the SPDX with its licenc
     (edge) => edge.relatedSpdxElement === pkg.SPDXID && edge.relationshipType === "CONTAINS",
   ));
 });
+
+test("the bundled uv release binary is in the SPDX with its selected licence", () => {
+  const doc = emitSbom();
+  const pkg = packageNamed(doc, "uv");
+  assert(pkg, "the standalone uv binary is absent from the SPDX");
+  assert.equal(pkg.versionInfo, "0.13.4");
+  assert.equal(pkg.licenseDeclared, "MIT OR Apache-2.0");
+  assert.equal(pkg.licenseConcluded, "MIT");
+  assert.match(pkg.comment, /\/usr\/local\/share\/licenses\/uv\/LICENSE-MIT/);
+  assert(doc.relationships.some(
+    (edge) => edge.relatedSpdxElement === pkg.SPDXID && edge.relationshipType === "CONTAINS",
+  ));
+});

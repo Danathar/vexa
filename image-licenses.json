@@ -89,6 +89,13 @@
   ],
   "bundled": [
     {
+      "name": "uv",
+      "license": "MIT OR Apache-2.0",
+      "artifact": "Vexa Python service images and vexaai/vexa-lite",
+      "how": "architecture-specific uv 0.13.4 release tarball from GitHub, SHA-256 verified before extraction and installed at /usr/local/bin/uv; upstream MIT notice is checksum-verified and installed at /usr/local/share/licenses/uv/LICENSE-MIT",
+      "reason": "uv is dual-licensed MIT OR Apache-2.0; Vexa distributes the binary under the MIT option. Both are Category A."
+    },
+    {
       "name": "valkey",
       "license": "BSD-3-Clause",
       "artifact": "vexaai/vexa-lite",

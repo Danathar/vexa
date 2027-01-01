@@ -35,10 +35,11 @@ def test_lites_runtime_venv_installs_nothing_outside_its_lock():
     assert "--group production" in block
 
 
-def test_uv_is_a_fixed_release_and_no_remote_script_runs():
-    (pinned,) = re.findall(r"pip install --no-cache-dir uv==([0-9.]+)", RUNTIME_DF)
-    assert _version(pinned) >= FIXED_UV
-    (lite_uv,) = re.findall(r"^ARG UV_VERSION=([0-9.]+)$", LITE_DF, flags=re.M)
-    assert _version(lite_uv) >= FIXED_UV
-    assert not re.search(r"curl[^\n]*\|\s*(env [^|]*)?(ba)?sh\b", LITE_DF)
-    assert 'sha256sum -c -' in LITE_DF.split("ARG UV_VERSION", 1)[1].split("uv --version", 1)[0]
+def test_uv_is_fixed_checksum_verified_and_no_remote_script_runs():
+    for name, df in [("runtime", RUNTIME_DF), ("lite", LITE_DF)]:
+        (pinned,) = re.findall(r"^ARG UV_VERSION=([0-9.]+)$", df, flags=re.M)
+        assert _version(pinned) >= FIXED_UV, name
+        assert not re.search(r"curl[^\n]*\|\s*(env [^|]*)?(ba)?sh\b", df), name
+        uv_install = df.split("ARG UV_VERSION", 1)[1].split("uv --version", 1)[0]
+        assert uv_install.count("sha256sum -c -") >= 2, name
+        assert "/usr/local/share/licenses/uv/LICENSE-MIT" in uv_install, name
