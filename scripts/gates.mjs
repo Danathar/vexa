@@ -786,12 +786,16 @@ export function dockerfileSupplyChain(root) {
         if (others.length) errs.push(`${f}: installs ${others.join(" ")} beside the lock — put it in the project's uv.lock (a dependency group) and \`uv sync\` it`);
         for (const t of pkgs) {
           const uv = t.match(/^["']?uv==([\d.]+)/);
-          if (uv && !versionAtLeast(uv[1], UV_FLOOR)) errs.push(`${f}: uv==${uv[1]} is older than ${UV_FLOOR.join(".")}, which fixed its advisories`);
+          if (uv) {
+            if (!versionAtLeast(uv[1], UV_FLOOR)) errs.push(`${f}: uv==${uv[1]} is older than ${UV_FLOOR.join(".")}, which fixed its advisories`);
+            if (!/--require-hashes\b/.test(m[1])) errs.push(`${f}: pip install uv==${uv[1]} has no checksum verification — use the pinned release tarball with sha256sum -c or --require-hashes`);
+          }
         }
       }
       for (const m of line.matchAll(/astral-sh\/uv\/releases\/download\/\$\{?(\w+)\}?|astral-sh\/uv\/releases\/download\/([\d.]+)/g)) {
         const v = m[2] || args.get(m[1]) || "";
         if (!versionAtLeast(v, UV_FLOOR)) errs.push(`${f}: uv ${v || "(unresolved)"} is older than ${UV_FLOOR.join(".")}, which fixed its advisories`);
+        if (!/\bsha256sum\s+-c\b/.test(line)) errs.push(`${f}: uv release download has no sha256sum -c verification`);
       }
     }
   }
