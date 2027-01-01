@@ -150,14 +150,6 @@ while building; this repository does not build or scan Lite's image.
 `v1.66.1-noble` has 22 findings, but moving changes the browser that joins meetings, so it has to be tested in real
 ones: [hive#28809](https://github.com/hivecommons/hive/issues/28809).
 
-### `litellm/litellm:v1.103.9`
-
-Compose's opt-in `llm-shim`. 42 findings, expires 2027-01-14. Reachability is not assessed. The port binds to loopback,
-and only the Compose networks reach the service.
-
-v1.116.0 has no findings, but from 1.104.0 LiteLLM refuses to start without a master key, which the shim deliberately
-does not set. v1.103.11, the newest on this line, still has 31. The decision is [hive#28807](https://github.com/hivecommons/hive/issues/28807).
-
 ### `livekit/livekit-server:v1.14.1`
 
 Media server for calls, off by default. 12 findings, expires 2027-01-25.
