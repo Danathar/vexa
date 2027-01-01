@@ -432,11 +432,11 @@ Two APIs behind the gateway, authenticated with `X-API-Key`. Base URL: `http://l
 at `/mcp` for agent clients ([docs](https://docs.vexa.ai/vexa-mcp)). Full reference:
 **[docs.vexa.ai](https://docs.vexa.ai)**.
 
-> **v0.12 note:** live bot-control — `PUT /bots/{…}/config` (change language/task mid-call) and
-> `POST /bots/{…}/speak` (TTS into the call) — plus WebSocket streaming are not yet wired in the
-> open-core stack and return `404` today. So do `POST /agent/meeting/{start,process}`, the removed
-> in-product meeting copilot. Send-a-bot, stop, status, transcripts, recordings, the live transcript
-> feed, agent chat, routines, and events are live.
+> **v0.12 note:** WebSocket streaming is not yet wired in the open-core stack and returns `404`
+> today, and so do `POST /agent/meeting/{start,process}` (the removed in-product meeting copilot).
+> Send-a-bot, stop, status, mid-call bot config (`PUT /bots/{…}/config`), TTS speak (`POST /bots/{…}/speak`
+> when `TTS_SERVICE_URL` is configured), transcripts, recordings, the live transcript feed, agent chat,
+> routines, and events are live.
 
 ---
 
@@ -461,7 +461,7 @@ Honest state of the **0.12** line (mirrors the [status page](https://docs.vexa.a
 | Agent chat during a live meeting (live transcript + workspace in context) | ✅ Built & proven live |
 | WebSocket transcript multiplex | 🔵 Planned (poll today) |
 | At-rest encryption (workspace · transcript · tokens) | 🔵 Planned |
-| Mid-call bot config / speak | 🔵 Returns 404 in open-core |
+| Mid-call bot config / speak | 🟡 Served (`PUT …/config`, `POST …/speak` with `TTS_SERVICE_URL`; not yet witnessed live) |
 
 ✅ Production · 🟡 In progress · 🔵 Planned
 
