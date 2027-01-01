@@ -35,7 +35,11 @@ jobs:
   bot:
     name: bot build and test
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # The full fork-patched suite list measures ~40 minutes end to end (core/agent alone
+    # collects ~8,000 tests and runs ~18 minutes); 60 lets every suite finish — a cap inside
+    # that range cancels the job mid-suite and hides the red it exists to surface — while
+    # still bounding a hung job.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
