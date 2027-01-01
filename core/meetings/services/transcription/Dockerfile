@@ -17,6 +17,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends \
         python3 python3-pip curl libsndfile1 ffmpeg \
     && rm -rf /var/lib/apt/lists/*
+# Python downloads the release consistently across slim and CUDA bases; verify before installation.
 ARG UV_VERSION=0.13.4
 RUN set -eu; \
     case "$(dpkg --print-architecture)" in \
@@ -27,9 +28,13 @@ RUN set -eu; \
     python3 -c "import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], '/tmp/uv.tar.gz')" \
       "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-${triple}.tar.gz"; \
     echo "${sum}  /tmp/uv.tar.gz" | sha256sum -c -; \
+    python3 -c "import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], '/tmp/uv-LICENSE-MIT')" \
+      "https://raw.githubusercontent.com/astral-sh/uv/${UV_VERSION}/LICENSE-MIT"; \
+    echo "860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c  /tmp/uv-LICENSE-MIT" | sha256sum -c -; \
     tar -xzf /tmp/uv.tar.gz -C /tmp; \
     install -m 0755 "/tmp/uv-${triple}/uv" /usr/local/bin/uv; \
-    rm -rf /tmp/uv.tar.gz "/tmp/uv-${triple}"; \
+    install -D -m 0644 /tmp/uv-LICENSE-MIT /usr/local/share/licenses/uv/LICENSE-MIT; \
+    rm -rf /tmp/uv.tar.gz /tmp/uv-LICENSE-MIT "/tmp/uv-${triple}"; \
     uv --version
 # The cuda base ships system python 3.10, but faster-whisper's onnxruntime needs cp311+.
 # uv fetches a managed CPython 3.12 (UV_PYTHON) and builds /opt/venv on it.

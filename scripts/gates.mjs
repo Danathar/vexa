@@ -796,6 +796,9 @@ export function dockerfileSupplyChain(root) {
         const v = m[2] || args.get(m[1]) || "";
         if (!versionAtLeast(v, UV_FLOOR)) errs.push(`${f}: uv ${v || "(unresolved)"} is older than ${UV_FLOOR.join(".")}, which fixed its advisories`);
         if (!/\bsha256sum\s+-c\b/.test(line)) errs.push(`${f}: uv release download has no sha256sum -c verification`);
+        if (!/\/usr\/local\/share\/licenses\/uv\/LICENSE-MIT\b/.test(line)
+            || !/echo\s+"[0-9a-f]{64}\s+\/tmp\/uv-LICENSE-MIT"\s+\|\s+sha256sum\s+-c\s+-/.test(line))
+          errs.push(`${f}: uv release binary has no checksum-verified MIT notice beside it`);
       }
     }
   }

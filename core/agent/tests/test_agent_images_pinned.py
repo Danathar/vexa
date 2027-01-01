@@ -1,7 +1,8 @@
 """The agent images (worker, agent-api, credential broker) build from pinned inputs only (D-3, D-4).
 
 Every base and every ``COPY --from`` image is pinned by digest, nothing is fetched and piped into a
-shell, and the ``uv`` the image installs is past the advisories against 0.9.x (fixed in 0.11.15).
+shell, and the ``uv`` release is past the advisories against 0.9.x (fixed in 0.11.15) and verified
+by SHA-256 with its MIT notice.
 """
 from __future__ import annotations
 
@@ -33,9 +34,11 @@ def test_nothing_is_fetched_into_a_shell(path):
 
 
 @pytest.mark.parametrize("path", DOCKERFILES, ids=lambda p: str(p.relative_to(AGENT)))
-def test_uv_is_past_its_advisories(path):
+def test_uv_is_past_its_advisories_and_checksum_verified(path):
     text = path.read_text()
     versions = re.findall(r"^ARG UV_VERSION=(\d+)\.(\d+)\.(\d+)$", text, flags=re.M)
     assert versions
     assert all(tuple(map(int, v)) >= (0, 11, 15) for v in versions)
-    assert "sha256sum -c -" in text.split("ARG UV_VERSION", 1)[1].split("uv --version", 1)[0]
+    uv_install = text.split("ARG UV_VERSION", 1)[1].split("uv --version", 1)[0]
+    assert uv_install.count("sha256sum -c -") >= 2
+    assert "/usr/local/share/licenses/uv/LICENSE-MIT" in uv_install

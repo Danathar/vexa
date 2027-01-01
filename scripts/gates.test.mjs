@@ -404,6 +404,20 @@ test("image-licenses RED: uv installed without checksum verification reds", () =
   assert.match(r.out, /admin-api\/Dockerfile: pip install uv==0\.13\.4 has no checksum verification/);
 });
 
+test("image-licenses RED: a uv release binary without its licence notice reds", () => {
+  const notice = "install -D -m 0644 /tmp/uv-LICENSE-MIT /usr/local/share/licenses/uv/LICENSE-MIT;";
+  const r = withEdited(ADMIN_DF, notice, "", () => runGate("image-licenses"));
+  assert.equal(r.green, false, "uv shipped without its in-image licence notice");
+  assert.match(r.out, /admin-api\/Dockerfile: uv release binary has no checksum-verified MIT notice beside it/);
+});
+
+test("image-licenses RED: a uv licence notice without checksum verification reds", () => {
+  const verification = 'echo "860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c  /tmp/uv-LICENSE-MIT" | sha256sum -c -;';
+  const r = withEdited(ADMIN_DF, verification, "", () => runGate("image-licenses"));
+  assert.equal(r.green, false, "the in-image uv licence notice was not checksum-verified");
+  assert.match(r.out, /admin-api\/Dockerfile: uv release binary has no checksum-verified MIT notice beside it/);
+});
+
 const TERMINAL_DOCKERFILE = "clients/terminal/Dockerfile";
 const TERMINAL_NEXT_CONFIG = "clients/terminal/next.config.ts";
 const SHARP_PRUNE = " && rm -rf node_modules/sharp node_modules/@img";

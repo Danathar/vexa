@@ -22,7 +22,15 @@ enriches them. Builder-stage packages that do not cross into the final image are
 
 | Artifact | Version | License | Source | Baked into | In-image path |
 | --- | --- | --- | --- | --- | --- |
+| `uv` | `0.13.4` | MIT OR Apache-2.0 (distributed under MIT) | [github.com/astral-sh/uv](https://github.com/astral-sh/uv) | Vexa service images, `vexaai/vexa-lite` | `/usr/local/bin/uv`, `/usr/local/share/licenses/uv/LICENSE-MIT` |
 | `valkey` | `8.1.9` | BSD-3-Clause | [github.com/valkey-io/valkey](https://github.com/valkey-io/valkey) | `vexaai/vexa-lite` | `/usr/local/bin/valkey-server`, `/usr/local/share/valkey/LICENSE` |
+
+**`uv`** — the lockfile installer used while every Python service image is built. Each image
+downloads the pinned, architecture-specific 0.13.4 release tarball, verifies its SHA-256 before
+extraction, and installs the standalone `uv` binary on `PATH`. The release is dual-licensed
+MIT OR Apache-2.0; Vexa distributes it under the MIT option and carries the checksum-verified
+verbatim notice beside the binary. Full text:
+[`licenses/uv-0.13.4.LICENSE-MIT.txt`](licenses/uv-0.13.4.LICENSE-MIT.txt).
 
 **`valkey`** — the internal cache / stream store (bus, scheduler, per-dispatch streams). Lite
 builds `valkey-server` + `valkey-cli` from the pinned git tag in the `valkey-builder` stage of
